@@ -182,11 +182,12 @@ def gc_value_from_list(qvals:List[float], quantile:float = 0.5) -> float:
     # qvals must be in decreasing order.
     assert all(a >= b for a,b in boltons.iterutils.pairwise_iter(qvals))
     qval = qvals[int(len(qvals) * quantile)]
-    pval = 10 ** -qval
+    # Reconstruct the p-value in double precision even when qval is float32.
+    pval = 10 ** -float(qval)
     return gc_value(pval, quantile)
 def gc_value(pval:float, quantile:float = 0.5) -> float:
     # This should be equivalent to this R: `qchisq(median_pval, df=1, lower.tail=F) / qchisq(quantile, df=1, lower.tail=F)`
-    return scipy.stats.chi2.ppf(1 - pval, 1) / scipy.stats.chi2.ppf(1 - quantile, 1)
+    return scipy.stats.chi2.isf(pval, 1) / scipy.stats.chi2.isf(quantile, 1)
 assert approx_equal(gc_value(0.49), 1.047457) # I computed these using that R code.
 assert approx_equal(gc_value(0.5), 1)
 assert approx_equal(gc_value(0.50001), 0.9999533)
